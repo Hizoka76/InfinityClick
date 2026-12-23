@@ -1,0 +1,35 @@
+name: Tests InfinityClick
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    # Rust 1.85, la version minimale annoncée dans Cargo.toml.
+    container:
+      image: debian:trixie
+    timeout-minutes: 15
+    steps:
+      - name: Installer les dépendances
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates build-essential cargo rustc rustfmt rust-clippy shellcheck
+      - uses: actions/checkout@v7
+      - name: Vérifier la mise en forme
+        run: cargo fmt --check
+      - name: Analyser le code
+        if: always()
+        run: cargo clippy --all-targets --locked -- -D warnings
+      # Le test qui crée la souris virtuelle est ignoré : il lui faut /dev/uinput.
+      - name: Lancer les tests
+        if: always()
+        run: cargo test --locked
+      - name: Vérifier les scripts
+        if: always()
+        run: shellcheck install.sh uninstall.sh packaging/build-deb.sh packaging/debian/postinst packaging/debian/prerm
