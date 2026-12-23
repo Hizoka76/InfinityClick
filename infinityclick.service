@@ -1,0 +1,46 @@
+[Unit]
+Description=InfinityClick, clics automatiques
+# Toujours réessayer, même après plusieurs échecs rapprochés.
+StartLimitIntervalSec=0
+RequiresMountsFor=@CONFIG_DIR@
+
+[Service]
+# install.sh insère ici le chemin de ~/.config/InfinityClic.
+ExecStart=/usr/local/bin/infinityclick @CONFIG_DIR@/config.toml
+Restart=on-failure
+RestartSec=2
+
+# Utilisateur temporaire sans privilèges, seul à recevoir l'accès aux périphériques.
+DynamicUser=yes
+SupplementaryGroups=input uinputg
+DevicePolicy=closed
+DeviceAllow=char-input r
+DeviceAllow=/dev/uinput rw
+
+# Isolation : ni réseau, ni écriture sur le système. Les dossiers personnels sont masqués,
+# sauf celui de la configuration, en lecture seule.
+PrivateNetwork=yes
+RestrictAddressFamilies=none
+IPAddressDeny=any
+ProtectHome=tmpfs
+BindReadOnlyPaths=-@CONFIG_DIR@
+ProtectSystem=strict
+ProtectProc=invisible
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
