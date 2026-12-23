@@ -1,0 +1,35 @@
+.TH INFINITYCLICK 1 "2026-12-23" "InfinityClick 0.1.0" "User Commands"
+.SH NAME
+infinityclick \- autoclicker with random intervals for Wayland and X11
+.SH SYNOPSIS
+.B infinityclick
+[\fB\-\-check\fR | \fB\-\-init\fR] [\fIconfig.toml\fR]
+.SH DESCRIPTION
+Sends automatic mouse clicks at random intervals, triggered by a combination
+(by default Ctrl + Shift + the mouse "forward" button). Without an option, it
+listens to the input devices; this is normally done by the systemd service.
+.SH OPTIONS
+.TP
+.B \-\-init
+Create the configuration file, unless it already exists.
+.TP
+.B \-\-check
+Check the configuration file and print the settings.
+.SH SERVICE
+Start it for your user, now and at every boot:
+.PP
+.nf
+infinityclick \-\-init
+sudo systemctl enable \-\-now infinityclick@$USER
+.fi
+.PP
+Read its messages with \fBjournalctl \-u infinityclick@$USER\fR.
+.SH FILES
+.TP
+.I ~/.config/InfinityClic/config.toml
+Configuration, read again just before the clicks start.
+.SH SEE ALSO
+.BR systemctl (1),
+.BR journalctl (1)
+.PP
+Full documentation: \fI/usr/share/doc/infinityclick/\fR

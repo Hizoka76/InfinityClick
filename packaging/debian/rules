@@ -1,0 +1,49 @@
+#!/usr/bin/make -f
+# Les dépendances Cargo sont incluses dans l'archive source, jamais téléchargées ici.
+export CARGO_HOME = $(CURDIR)/debian/cargo-home
+export CARGO_TARGET_DIR = $(CURDIR)/target
+export CARGO_NET_OFFLINE = true
+export CARGO_PROFILE_RELEASE_STRIP = false
+export RUSTFLAGS = --remap-path-prefix=$(CURDIR)=/usr/src/infinityclick
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+# Ubuntu 24.04 : le Rust par défaut est trop ancien, on utilise le paquet versionné.
+CARGO := $(or $(shell command -v cargo-1.89),cargo)
+ifneq (,$(shell command -v rustc-1.89))
+export RUSTC = rustc-1.89
+endif
+
+UNIT = debian/infinityclick@.service
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	test -f .cargo/config.toml
+	test -d vendor
+
+override_dh_auto_build:
+	$(CARGO) build --release --frozen
+	# Même service que install.sh, mais pour un utilisateur choisi à l'activation.
+	sed -e '/^# install.sh insère/d' \
+	    -e 's|@CONFIG_DIR@|/home/%i/.config/InfinityClic|g' \
+	    -e 's|/usr/local/bin/|/usr/bin/|' \
+	    -e 's|^Description=.*|& (%i)\nConflicts=infinityclick.service|' \
+	    -e 's|^SupplementaryGroups=.*|SupplementaryGroups=input\nExecStartPre=+/usr/bin/setfacl -m g:input:rw /dev/uinput|' \
+	    infinityclick.service > $(UNIT)
+	! grep -nE '@CONFIG_DIR@|uinputg|/usr/local' $(UNIT)
+
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	$(CARGO) test --release --frozen
+endif
+
+override_dh_auto_install:
+	install -D -m 755 target/release/infinityclick debian/infinityclick/usr/bin/infinityclick
+
+# Préserver les Cargo.toml.orig dont les sommes sont vérifiées par Cargo.
+override_dh_clean:
+	dh_clean -Xvendor/
+
+override_dh_auto_clean:
+	rm -rf target debian/cargo-home $(UNIT)

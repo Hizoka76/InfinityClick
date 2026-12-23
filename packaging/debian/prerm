@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = remove ]; then
+    if [ -d /run/systemd/system ]; then
+        systemctl stop 'infinityclick@*.service' || true
+    fi
+    # Un modèle désactivé l'est pour tous les utilisateurs.
+    systemctl disable infinityclick@.service || true
+fi
+
+#DEBHELPER#

@@ -1,0 +1,10 @@
+infinityclick (0.1.0-0~@SERIES@) @SERIES@; urgency=medium
+
+  * Première version : clics automatiques à intervalle aléatoire.
+  * Déclenchement par Ctrl + Maj + bouton « suivant », modes toggle et hold.
+  * Service systemd isolé, activé pour un utilisateur.
+  * First release: automatic clicks at random intervals.
+  * Triggered by Ctrl + Shift + the "forward" button, toggle and hold modes.
+  * Isolated systemd service, enabled for one user.
+
+ -- Terence Belleguic <hizo@free.fr>  Wed, 23 Dec 2026 21:52:26 +0100

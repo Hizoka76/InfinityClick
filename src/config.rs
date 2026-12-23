@@ -3,8 +3,8 @@
 use serde::Deserialize;
 use std::{
     fs::{self, OpenOptions},
-    io::Read,
-    os::unix::fs::OpenOptionsExt,
+    io::{Read, Write},
+    os::unix::fs::{OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
     time::{Duration, SystemTime},
 };
@@ -173,6 +173,23 @@ impl Config {
     }
 }
 
+/// Crée le fichier de configuration commenté s'il n'existe pas. Renvoie faux s'il existe déjà.
+pub fn create_default(path: &Path) -> std::io::Result<bool> {
+    if let Some(dir) = path.parent().filter(|d| !d.exists()) {
+        fs::create_dir_all(dir)?;
+        // Le service lit ce dossier sous un autre utilisateur.
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o755))?;
+    }
+    let mut file = match OpenOptions::new().write(true).create_new(true).open(path) {
+        Ok(file) => file,
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(false),
+        Err(e) => return Err(e),
+    };
+    file.write_all(include_bytes!("../config.toml"))?;
+    file.set_permissions(fs::Permissions::from_mode(0o644))?;
+    Ok(true)
+}
+
 /// Fichier de configuration et derniers réglages valides.
 pub struct ConfigFile {
     path: PathBuf,
@@ -285,11 +302,13 @@ mod tests {
         assert_eq!(file.read(), None);
         assert_eq!(file.current().interval_ms, 500);
 
-        // poll() attend la fin de l'écriture.
+        // poll() ne relit que si la date a changé.
         fs::write(&path, "enabled = false").unwrap();
-        assert_eq!(file.poll(), None);
-        std::thread::sleep(Duration::from_millis(250));
+        let old = SystemTime::now() - Duration::from_secs(60);
+        let handle = OpenOptions::new().write(true).open(&path).unwrap();
+        handle.set_modified(old).unwrap();
         assert!(!file.poll().unwrap().enabled);
+        assert_eq!(file.poll(), None);
 
         fs::remove_dir_all(&dir).unwrap();
     }
@@ -316,6 +335,31 @@ mod tests {
             let text = format!("enabled = true\n{bad}");
             assert!(Config::parse(&text).is_err(), "accepté : {bad}");
         }
+    }
+
+    #[test]
+    fn recent_changes_are_not_settled() {
+        let now = SystemTime::now();
+        assert!(!is_settled(now));
+        assert!(is_settled(now - Duration::from_secs(1)));
+        assert!(is_settled(now + Duration::from_secs(3600)));
+    }
+
+    #[test]
+    fn default_file_is_created_once() {
+        let dir = std::env::temp_dir().join(format!("infinityclick-init-{}", std::process::id()));
+        let path = dir.join("InfinityClic/config.toml");
+        assert!(create_default(&path).unwrap());
+        assert_eq!(Config::load(&path).unwrap(), Config::default());
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o644
+        );
+
+        fs::write(&path, "enabled = false").unwrap();
+        assert!(!create_default(&path).unwrap());
+        assert!(!Config::load(&path).unwrap().enabled);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

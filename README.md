@@ -11,6 +11,17 @@ Tout est détaillé dans la [documentation complète](DOCUMENTATION.md).
 
 ### Installation
 
+Sous Ubuntu 24.04 ou plus récent et ses dérivées, avec le PPA :
+
+```bash
+sudo add-apt-repository ppa:hizo/tests
+sudo apt install infinityclick
+infinityclick --init
+sudo systemctl enable --now infinityclick@$USER
+```
+
+Ou depuis le code source :
+
 ```bash
 cargo build --release --locked
 sudo ./install.sh
@@ -42,7 +53,7 @@ En mode `hold`, les applications reçoivent des Ctrl + Maj + clic.
 
 ```bash
 infinityclick --check          # vérifie la configuration
-journalctl -u infinityclick    # messages du service
+journalctl -u infinityclick    # messages du service (paquet : infinityclick@$USER)
 ```
 
 ### Sécurité
@@ -66,6 +77,17 @@ Works on Wayland and X11.
 Everything is explained in the [full documentation](DOCUMENTATION.en.md).
 
 ### Install
+
+On Ubuntu 24.04 or later and its derivatives, with the PPA:
+
+```bash
+sudo add-apt-repository ppa:hizo/tests
+sudo apt install infinityclick
+infinityclick --init
+sudo systemctl enable --now infinityclick@$USER
+```
+
+Or from source:
 
 ```bash
 cargo build --release --locked
@@ -98,7 +120,7 @@ Good to know:
 
 ```bash
 infinityclick --check          # check the configuration
-journalctl -u infinityclick    # service messages (in French)
+journalctl -u infinityclick    # service messages, in French (package: infinityclick@$USER)
 ```
 
 ### Security

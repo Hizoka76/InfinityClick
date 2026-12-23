@@ -245,12 +245,17 @@ fn run(config_path: PathBuf) -> io::Result<()> {
 
 fn main() -> ExitCode {
     let mut args: Vec<_> = std::env::args_os().skip(1).collect();
-    let check = args.first().is_some_and(|a| a == "--check");
-    if check {
-        args.remove(0);
-    }
+    let mut flag = |name: &str| {
+        let found = args.first().is_some_and(|a| a == name);
+        if found {
+            args.remove(0);
+        }
+        found
+    };
+    let check = flag("--check");
+    let init = !check && flag("--init");
     if args.len() > 1 || args.iter().any(|a| a.to_string_lossy().starts_with('-')) {
-        eprintln!("usage : infinityclick [--check] [config.toml]");
+        eprintln!("usage : infinityclick [--check | --init] [config.toml]");
         return ExitCode::from(2);
     }
     let Some(path) = args.pop().map(PathBuf::from).or_else(default_config) else {
@@ -258,7 +263,18 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     };
 
-    let result = if check {
+    let result = if init {
+        config::create_default(&path)
+            .map(|created| {
+                let state = if created {
+                    "créée"
+                } else {
+                    "déjà présente, conservée"
+                };
+                println!("configuration {state} : {}", path.display());
+            })
+            .map_err(|e| format!("{} : {e}", path.display()))
+    } else if check {
         Config::load(&path).map(|cfg| println!("configuration valide : {cfg:#?}"))
     } else {
         run(path).map_err(|e| e.to_string())

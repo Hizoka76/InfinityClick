@@ -16,6 +16,31 @@ InfinityClick envoie des clics automatiques à intervalle aléatoire. On le déc
 
 ## Installation
 
+### Avec le paquet
+
+Sous Ubuntu 24.04 ou plus récent et ses dérivées, avec le PPA :
+
+```bash
+sudo add-apt-repository ppa:hizo/tests
+sudo apt install infinityclick
+infinityclick --init
+sudo systemctl enable --now infinityclick@$USER
+```
+
+`infinityclick --init` crée `~/.config/InfinityClic/config.toml` s'il n'existe pas. La dernière
+commande lance le service pour ton utilisateur, puis à chaque démarrage du PC.
+
+- **Nom du service** : `infinityclick@$USER`, à utiliser dans toutes les commandes de cette
+  documentation à la place de `infinityclick`.
+- **Un seul utilisateur** : n'activer le service que pour un compte, sinon chaque combinaison
+  serait traitée plusieurs fois.
+- **Dossier personnel** : il doit être dans `/home` et porter le nom de l'utilisateur.
+- **Version installée avec `install.sh`** : la désinstaller d'abord avec `sudo ./uninstall.sh`. La
+  configuration est conservée.
+- **Désinstaller** : `sudo apt remove infinityclick`.
+
+### Depuis le code source
+
 Il faut Rust (`cargo`), systemd, et les groupes `input` et `uinputg`. Le groupe `uinputg` doit
 avoir accès à `/dev/uinput`, ce que fait cette règle udev :
 
@@ -285,6 +310,8 @@ cargo test                 # tests de la logique et de la configuration
 cargo test -- --ignored    # crée la souris virtuelle, sans cliquer (accès à /dev/uinput requis)
 cargo clippy --all-targets
 cargo fmt
+packaging/build-deb.sh           # paquet .deb pour Ubuntu 24.04, dans dist/
+packaging/build-deb.sh --source  # paquets sources pour le PPA, non signés
 ```
 
 ## Licence

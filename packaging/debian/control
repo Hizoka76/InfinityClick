@@ -1,0 +1,19 @@
+Source: infinityclick
+Section: utils
+Priority: optional
+Maintainer: Terence Belleguic <hizo@free.fr>
+Build-Depends: debhelper-compat (= 13), @RUST@
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+Homepage: https://github.com/Hizoka76/InfinityClick
+
+Package: infinityclick
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, acl, systemd (>= 247)
+Description: autoclicker with random intervals for Wayland and X11
+ InfinityClick sends automatic mouse clicks at random intervals. It is
+ triggered by a configurable combination, by default Ctrl + Shift + the
+ mouse "forward" button, and stops on any real click.
+ .
+ It runs as an isolated systemd service, the only one allowed to read the
+ input devices, and records no keystrokes.

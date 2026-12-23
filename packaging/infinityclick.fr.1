@@ -1,0 +1,36 @@
+.TH INFINITYCLICK 1 "2026-12-23" "InfinityClick 0.1.0" "Commandes utilisateur"
+.SH NOM
+infinityclick \- clics automatiques à intervalle aléatoire pour Wayland et X11
+.SH SYNOPSIS
+.B infinityclick
+[\fB\-\-check\fR | \fB\-\-init\fR] [\fIconfig.toml\fR]
+.SH DESCRIPTION
+Envoie des clics automatiques à intervalle aléatoire, déclenchés par une
+combinaison (par défaut Ctrl + Maj + bouton « suivant » de la souris). Sans
+option, le programme écoute les périphériques ; c'est normalement le rôle du
+service systemd.
+.SH OPTIONS
+.TP
+.B \-\-init
+Crée le fichier de configuration, sauf s'il existe déjà.
+.TP
+.B \-\-check
+Vérifie le fichier de configuration et affiche les réglages.
+.SH SERVICE
+Pour le lancer pour ton utilisateur, maintenant et à chaque démarrage :
+.PP
+.nf
+infinityclick \-\-init
+sudo systemctl enable \-\-now infinityclick@$USER
+.fi
+.PP
+Ses messages se lisent avec \fBjournalctl \-u infinityclick@$USER\fR.
+.SH FICHIERS
+.TP
+.I ~/.config/InfinityClic/config.toml
+Configuration, relue juste avant chaque lancement des clics.
+.SH VOIR AUSSI
+.BR systemctl (1),
+.BR journalctl (1)
+.PP
+Documentation complète : \fI/usr/share/doc/infinityclick/\fR

@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+#DEBHELPER#
+
+if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    # Après une mise à jour, relancer les services actifs avec le nouveau programme.
+    if [ -n "$2" ]; then
+        systemctl try-restart 'infinityclick@*.service' || true
+    fi
+fi

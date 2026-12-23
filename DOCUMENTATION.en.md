@@ -16,6 +16,31 @@ InfinityClick sends automatic clicks at random intervals. You trigger it with
 
 ## Installation
 
+### With the package
+
+On Ubuntu 24.04 or later and its derivatives, with the PPA:
+
+```bash
+sudo add-apt-repository ppa:hizo/tests
+sudo apt install infinityclick
+infinityclick --init
+sudo systemctl enable --now infinityclick@$USER
+```
+
+`infinityclick --init` creates `~/.config/InfinityClic/config.toml` if it does not exist. The last
+command starts the service for your user, then every time the computer boots.
+
+- **Service name**: `infinityclick@$USER`, to use in every command of this documentation instead of
+  `infinityclick`.
+- **One user only**: enable the service for a single account, otherwise each combination would be
+  handled several times.
+- **Home folder**: it must be in `/home` and named after the user.
+- **Version installed with `install.sh`**: uninstall it first with `sudo ./uninstall.sh`. Your
+  configuration is kept.
+- **Uninstall**: `sudo apt remove infinityclick`.
+
+### From source
+
 You need Rust (`cargo`), systemd, and the `input` and `uinputg` groups. The `uinputg` group must
 have access to `/dev/uinput`, which this udev rule provides:
 
@@ -280,6 +305,8 @@ cargo test                 # logic and configuration tests
 cargo test -- --ignored    # creates the virtual mouse without clicking (needs /dev/uinput access)
 cargo clippy --all-targets
 cargo fmt
+packaging/build-deb.sh           # .deb package for Ubuntu 24.04, in dist/
+packaging/build-deb.sh --source  # source packages for the PPA, unsigned
 ```
 
 ## License
