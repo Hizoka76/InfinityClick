@@ -284,4 +284,4 @@ cargo fmt
 
 ## License
 
-[GNU GPL version 3](LICENSE).
+[GNU GPL version 3](LICENSE) or any later version.
