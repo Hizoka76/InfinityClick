@@ -258,15 +258,27 @@ fn text(status: &Status, lang: Lang) -> (&'static str, String) {
     }
 }
 
+/// Ferme une notification. Sans importance si elle a déjà disparu.
+fn close(id: &str) {
+    let _ = Command::new("busctl")
+        .args(["--user", "--quiet", "call"])
+        .arg("org.freedesktop.Notifications")
+        .arg("/org/freedesktop/Notifications")
+        .arg("org.freedesktop.Notifications")
+        .args(["CloseNotification", "u", id])
+        .output();
+}
+
 /// Affiche la notification à la place de la précédente. Renvoie son numéro.
-fn show(status: &Status, lang: Lang, replaces: Option<&str>) -> io::Result<String> {
+/// Pas de --replace-id : KDE n'affiche rien si la précédente a déjà disparu.
+fn show(status: &Status, lang: Lang, previous: Option<&str>) -> io::Result<String> {
+    if let Some(id) = previous {
+        close(id);
+    }
     let (title, body) = text(status, lang);
     let mut command = Command::new("notify-send");
     command.args(["--app-name=InfinityClick", "--icon=input-mouse"]);
     command.args(["--transient", "--print-id", "--expire-time", EXPIRE_MS]);
-    if let Some(id) = replaces {
-        command.args(["--replace-id", id]);
-    }
     let output = command.arg(title).arg(body).output()?;
     if !output.status.success() {
         let message = String::from_utf8_lossy(&output.stderr);
