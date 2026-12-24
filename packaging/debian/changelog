@@ -1,3 +1,14 @@
+infinityclick (0.2.0-0~@SERIES@) @SERIES@; urgency=medium
+
+  * Notification au démarrage et à l'arrêt des clics, avec la raison de
+    l'arrêt et le nombre de clics.
+  * Nouveau réglage notifications, activé par défaut.
+  * Notification when clicking starts and stops, with the reason for
+    stopping and the number of clicks.
+  * New notifications setting, enabled by default.
+
+ -- Terence Belleguic <hizo@free.fr>  Thu, 24 Dec 2026 11:01:09 +0100
+
 infinityclick (0.1.0-0~@SERIES@) @SERIES@; urgency=medium
 
   * Première version : clics automatiques à intervalle aléatoire.
