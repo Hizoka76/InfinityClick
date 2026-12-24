@@ -9,7 +9,7 @@ Homepage: https://github.com/Hizoka76/InfinityClick
 
 Package: infinityclick
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, acl, systemd (>= 247)
+Depends: ${shlibs:Depends}, ${misc:Depends}, acl, libnotify-bin, systemd (>= 247)
 Description: autoclicker with random intervals for Wayland and X11
  InfinityClick sends automatic mouse clicks at random intervals. It is
  triggered by a configurable combination, by default Ctrl + Shift + the

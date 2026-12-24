@@ -30,8 +30,8 @@
 
 **Interfaces:** Produces `Status::{Running { mode, max_clicks, max_duration_s }, Stopped { reason, clicks: Option<u64> }}`, `Reason::{Click, Keys, Duration, Clicks, Device, Config, Service}`, `Engine::take_status(&mut self) -> Option<Status>`, `Config::notifications: bool` (vrai par défaut)
 
-- [ ] Tests du moteur : une raison par test, aucun état si la combinaison est annulée ou si `notifications = false`
-- [ ] Implémentation, `cargo test`
+- [x] Tests du moteur : une raison par test, aucun état si la combinaison est annulée ou si `notifications = false`
+- [x] Implémentation, `cargo test`
 
 ### Task 2: Publication et programme de session
 
@@ -39,14 +39,14 @@
 
 **Interfaces:** Produces `Publisher::from_env()`, `Publisher::publish(&Status)`, `transition(previous, current) -> Option<Status>`, `text(&Status, Lang) -> (title, body)`, `watch(dir: &Path) -> io::Result<()>`, option `--notify [dossier]`
 
-- [ ] Tests : aller-retour du fichier, fichier mal formé, transitions, textes français et anglais
-- [ ] Implémentation, `cargo test`, `cargo clippy --all-targets --locked -- -D warnings`
-- [ ] Essai avec un dossier temporaire et un faux `notify-send`
+- [x] Tests : aller-retour du fichier, fichier mal formé, transitions, textes français et anglais
+- [x] Implémentation, `cargo test`, `cargo clippy --all-targets --locked -- -D warnings`
+- [x] Essai avec un dossier temporaire et un faux `notify-send`
 
 ### Task 3: Installation, paquet et documentation
 
 **Files:** Create `infinityclick-notify.service` ; Modify `infinityclick.service`, `install.sh`, `uninstall.sh`, `packaging/debian/{rules,control}`, pages de manuel, README et documentations
 
-- [ ] `RuntimeDirectory=infinityclick-UTILISATEUR`, `RuntimeDirectoryMode=0755`
-- [ ] Service utilisateur activé pour `graphical-session.target`
-- [ ] `shellcheck`, construction du .deb et contrôle de son contenu
+- [x] `RuntimeDirectory=infinityclick-UTILISATEUR`, `RuntimeDirectoryMode=0755`
+- [x] Service utilisateur activé pour `graphical-session.target`
+- [x] `shellcheck`, construction du .deb et contrôle de son contenu

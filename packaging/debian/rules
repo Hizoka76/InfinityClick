@@ -14,6 +14,7 @@ export RUSTC = rustc-1.89
 endif
 
 UNIT = debian/infinityclick@.service
+NOTIFY_UNIT = debian/infinityclick/usr/lib/systemd/user/infinityclick-notify.service
 
 %:
 	dh $@
@@ -27,11 +28,12 @@ override_dh_auto_build:
 	# Même service que install.sh, mais pour un utilisateur choisi à l'activation.
 	sed -e '/^# install.sh insère/d' \
 	    -e 's|@CONFIG_DIR@|/home/%i/.config/InfinityClic|g' \
+	    -e 's|@USER@|%i|g' \
 	    -e 's|/usr/local/bin/|/usr/bin/|' \
 	    -e 's|^Description=.*|& (%i)\nConflicts=infinityclick.service|' \
 	    -e 's|^SupplementaryGroups=.*|SupplementaryGroups=input\nExecStartPre=+/usr/bin/setfacl -m g:input:rw /dev/uinput|' \
 	    infinityclick.service > $(UNIT)
-	! grep -nE '@CONFIG_DIR@|uinputg|/usr/local' $(UNIT)
+	! grep -nE '@CONFIG_DIR@|@USER@|uinputg|/usr/local' $(UNIT)
 
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
@@ -40,6 +42,10 @@ endif
 
 override_dh_auto_install:
 	install -D -m 755 target/release/infinityclick debian/infinityclick/usr/bin/infinityclick
+	# Activé pour toutes les sessions par dh_installsystemduser.
+	install -d $(dir $(NOTIFY_UNIT))
+	sed 's|/usr/local/bin/|/usr/bin/|' infinityclick-notify.service > $(NOTIFY_UNIT)
+	chmod 644 $(NOTIFY_UNIT)
 
 # Préserver les Cargo.toml.orig dont les sommes sont vérifiées par Cargo.
 override_dh_clean:

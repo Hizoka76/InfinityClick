@@ -8,6 +8,11 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 systemctl disable --now infinityclick.service || true
-rm -f /etc/systemd/system/infinityclick.service /usr/local/bin/infinityclick
+systemctl --global disable infinityclick-notify.service || true
+if [[ -n ${SUDO_USER:-} && $SUDO_USER != root ]]; then
+    systemctl --user --machine="$SUDO_USER@" stop infinityclick-notify.service || true
+fi
+rm -f /etc/systemd/system/infinityclick.service /etc/systemd/user/infinityclick-notify.service \
+    /usr/local/bin/infinityclick
 systemctl daemon-reload
 echo "InfinityClick est désinstallé. Configuration conservée dans ~/.config/InfinityClic."

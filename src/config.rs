@@ -1,6 +1,6 @@
 //! Lecture et validation du fichier de configuration.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, OpenOptions},
     io::{Read, Write},
@@ -14,7 +14,7 @@ const MAX_DELAY_MS: u64 = 24 * 3600 * 1000;
 /// Pause minimale entre un relâchement et l'appui suivant.
 pub const MIN_GAP_MS: u64 = 5;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
     Toggle,
@@ -88,6 +88,7 @@ pub struct Config {
     pub press_jitter_ms: u64,
     pub max_clicks: u64,
     pub max_duration_s: u64,
+    pub notifications: bool,
 }
 
 impl Default for Config {
@@ -104,6 +105,7 @@ impl Default for Config {
             press_jitter_ms: 8,
             max_clicks: 0,
             max_duration_s: 600,
+            notifications: true,
         }
     }
 }

@@ -3,12 +3,14 @@
 
 mod config;
 mod engine;
+mod notify;
 
 use config::{Button, Config, ConfigFile};
 use engine::{is_relevant, Action, Engine};
 use evdev::{
     uinput::VirtualDevice, AttributeSet, Device, EventType, InputEvent, KeyCode, RelativeAxisCode,
 };
+use notify::Publisher;
 use std::{
     collections::{HashMap, HashSet},
     fs, io,
@@ -190,6 +192,7 @@ fn run(config_path: PathBuf) -> io::Result<()> {
         create_mouse().map_err(|e| io::Error::new(e.kind(), format!("/dev/uinput : {e}")))?;
     let mut config = ConfigFile::open(config_path);
     let mut engine = Engine::new(config.current().clone());
+    let mut publisher = Publisher::from_env();
     let mut inputs = Inputs::default();
     scan(&mut inputs, &mut engine);
     let mut next_housekeeping = Instant::now() + HOUSEKEEPING;
@@ -240,6 +243,11 @@ fn run(config_path: PathBuf) -> io::Result<()> {
                 emit(&mut mouse, engine.set_config(cfg))?;
             }
         }
+
+        // En dernier : annoncer ne retarde jamais un clic ni un arrêt.
+        if let Some(status) = engine.take_status() {
+            publisher.publish(&status);
+        }
     }
 }
 
@@ -254,9 +262,24 @@ fn main() -> ExitCode {
     };
     let check = flag("--check");
     let init = !check && flag("--init");
+    let notify = !check && !init && flag("--notify");
     if args.len() > 1 || args.iter().any(|a| a.to_string_lossy().starts_with('-')) {
         eprintln!("usage : infinityclick [--check | --init] [config.toml]");
+        eprintln!("        infinityclick --notify [dossier]");
         return ExitCode::from(2);
+    }
+    if notify {
+        let Some(dir) = args.pop().map(PathBuf::from).or_else(notify::default_dir) else {
+            eprintln!("erreur : USER n'est pas défini, indique le dossier à surveiller");
+            return ExitCode::from(2);
+        };
+        return match notify::watch(&dir) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("erreur : {} : {e}", dir.display());
+                ExitCode::FAILURE
+            }
+        };
     }
     let Some(path) = args.pop().map(PathBuf::from).or_else(default_config) else {
         eprintln!("erreur : HOME n'est pas défini, indique le fichier de configuration");

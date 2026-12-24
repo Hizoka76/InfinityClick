@@ -1,6 +1,9 @@
 //! Machine à états : décide quand cliquer, sans toucher au matériel.
 
-use crate::config::{Config, Mode, Modifier, MIN_GAP_MS};
+use crate::{
+    config::{Config, Mode, Modifier, MIN_GAP_MS},
+    notify::{Reason, Status},
+};
 use std::{
     collections::HashSet,
     time::{Duration, Instant},
@@ -34,6 +37,8 @@ pub struct Engine {
     /// Modificateurs et boutons enfoncés, par périphérique.
     down: HashSet<(u64, u16)>,
     state: State,
+    /// Dernier démarrage ou arrêt, pas encore annoncé.
+    status: Option<Status>,
 }
 
 pub fn is_relevant(code: u16) -> bool {
@@ -63,12 +68,26 @@ impl Engine {
             cfg,
             down: HashSet::new(),
             state: State::Idle,
+            status: None,
+        }
+    }
+
+    /// Démarrage ou arrêt à annoncer depuis le dernier appel.
+    pub fn take_status(&mut self) -> Option<Status> {
+        self.status.take()
+    }
+
+    fn announce(&mut self, status: Status) {
+        if self.cfg.notifications {
+            self.status = Some(status);
         }
     }
 
     /// Change la configuration ; arrête les clics en cours.
     pub fn set_config(&mut self, cfg: Config) -> Option<Action> {
-        let action = self.stop();
+        // Annoncé selon les anciens réglages : couper les notifications pendant
+        // les clics ne doit pas laisser croire qu'ils continuent.
+        let action = self.stop(Reason::Config);
         self.cfg = cfg;
         action
     }
@@ -97,7 +116,7 @@ impl Engine {
 
         if pressed && self.cfg.enabled && MOUSE_BUTTONS.contains(&code) {
             if self.state != State::Idle {
-                return self.stop();
+                return self.stop(Reason::Click);
             }
             if code == self.cfg.trigger_button.code() && self.modifiers_match() {
                 self.state = State::Armed;
@@ -121,7 +140,7 @@ impl Engine {
     /// le seul moyen d'arrêter les clics.
     pub fn remove_device(&mut self, device: u64) -> Option<Action> {
         self.down.retain(|(d, _)| *d != device);
-        self.stop()
+        self.stop(Reason::Device)
     }
 
     /// Prochain moment où `tick` aura quelque chose à faire.
@@ -163,15 +182,14 @@ impl Engine {
             *release_at = None;
             *next_press = (*next_press).max(now + Duration::from_millis(MIN_GAP_MS));
             if self.cfg.max_clicks != 0 && *clicks >= self.cfg.max_clicks {
-                self.state = State::Idle;
+                self.stop(Reason::Clicks);
             }
             return Some(Action::Release(button));
         }
 
         let started = *started;
         if end(&self.cfg, started).is_some_and(|end| now >= end) {
-            self.state = State::Idle;
-            return None;
+            return self.stop(Reason::Duration);
         }
         if paused || now < *next_press {
             return None;
@@ -186,7 +204,7 @@ impl Engine {
     fn update(&mut self, now: Instant) -> Option<Action> {
         let hold = self.cfg.mode == Mode::Hold;
         if hold && self.state != State::Idle && !self.modifiers_match() {
-            return self.stop();
+            return self.stop(Reason::Keys);
         }
         if self.state == State::Armed {
             let button_down = self.down.iter().any(|(_, c)| MOUSE_BUTTONS.contains(c));
@@ -197,14 +215,22 @@ impl Engine {
                     next_press: now + next_delay(&self.cfg),
                     release_at: None,
                 };
+                self.announce(Status::running(&self.cfg));
             }
         }
         None
     }
 
     /// Arrête tout, en relâchant le bouton virtuel s'il est enfoncé.
-    fn stop(&mut self) -> Option<Action> {
-        match std::mem::replace(&mut self.state, State::Idle) {
+    fn stop(&mut self, reason: Reason) -> Option<Action> {
+        let state = std::mem::replace(&mut self.state, State::Idle);
+        if let State::Running { clicks, .. } = state {
+            self.announce(Status::Stopped {
+                reason,
+                clicks: Some(clicks),
+            });
+        }
+        match state {
             State::Running {
                 release_at: Some(_),
                 ..
@@ -590,5 +616,95 @@ mod tests {
         s.release_modifiers();
         assert!(!s.run(1200).is_empty());
         assert!(s.run(2000).is_empty());
+    }
+
+    /// Lance les clics et vérifie que le démarrage est annoncé une seule fois.
+    fn started(cfg: Config) -> Sim {
+        let hold = cfg.mode == Mode::Hold;
+        let expected = Status::running(&cfg);
+        let mut s = Sim::new(cfg);
+        s.combo();
+        if !hold {
+            assert_eq!(s.engine.take_status(), None);
+            s.release_modifiers();
+        }
+        assert_eq!(s.engine.take_status(), Some(expected));
+        assert_eq!(s.engine.take_status(), None);
+        s
+    }
+
+    fn stopped(s: &mut Sim) -> (Reason, u64) {
+        match s.engine.take_status() {
+            Some(Status::Stopped {
+                reason,
+                clicks: Some(clicks),
+            }) => (reason, clicks),
+            other => panic!("arrêt attendu : {other:?}"),
+        }
+    }
+
+    #[test]
+    fn every_stop_gives_its_reason() {
+        let mut s = started(Config::default());
+        s.run_until_press();
+        s.set(RIGHT, true);
+        assert_eq!(stopped(&mut s), (Reason::Click, 1));
+
+        let mut s = started(hold());
+        s.set(CTRL, false);
+        assert_eq!(stopped(&mut s), (Reason::Keys, 0));
+
+        let mut s = started(Config::default());
+        s.engine.remove_device(MOUSE);
+        assert_eq!(stopped(&mut s), (Reason::Device, 0));
+
+        let mut s = started(Config {
+            max_clicks: 3,
+            ..Config::default()
+        });
+        s.run(5000);
+        assert_eq!(stopped(&mut s), (Reason::Clicks, 3));
+
+        let mut s = started(Config {
+            max_duration_s: 1,
+            ..Config::default()
+        });
+        s.run(2000);
+        assert_eq!(stopped(&mut s).0, Reason::Duration);
+    }
+
+    #[test]
+    fn turning_notifications_off_still_announces_the_stop() {
+        let off = Config {
+            notifications: false,
+            ..Config::default()
+        };
+        let mut s = started(Config::default());
+        s.engine.set_config(off);
+        assert_eq!(stopped(&mut s), (Reason::Config, 0));
+        // Ensuite, plus rien.
+        s.combo();
+        s.release_modifiers();
+        assert!(!s.run(1000).is_empty());
+        s.set(LEFT, true);
+        assert_eq!(s.engine.take_status(), None);
+    }
+
+    #[test]
+    fn cancelled_combo_and_pauses_are_silent() {
+        let mut s = Sim::new(Config::default());
+        s.combo();
+        s.set(RIGHT, true);
+        s.set(RIGHT, false);
+        s.release_modifiers();
+        s.run(1000);
+        assert_eq!(s.engine.take_status(), None);
+
+        let mut s = started(Config::default());
+        s.set(CTRL, true);
+        s.run(500);
+        s.set(CTRL, false);
+        s.run(500);
+        assert_eq!(s.engine.take_status(), None);
     }
 }

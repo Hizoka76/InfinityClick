@@ -30,6 +30,9 @@ sudo systemctl enable --now infinityclick@$USER
 `infinityclick --init` creates `~/.config/InfinityClic/config.toml` if it does not exist. The last
 command starts the service for your user, then every time the computer boots.
 
+[Notifications](#notifications) begin the next time you log in. To get them right away:
+`systemctl --user daemon-reload && systemctl --user start infinityclick-notify`.
+
 - **Service name**: `infinityclick@$USER`, to use in every command of this documentation instead of
   `infinityclick`.
 - **One user only**: enable the service for a single account, otherwise each combination would be
@@ -59,6 +62,7 @@ sudo ./install.sh
 |---|---|
 | `/usr/local/bin/infinityclick` | root |
 | `/etc/systemd/system/infinityclick.service` | root |
+| `/etc/systemd/user/infinityclick-notify.service` | root |
 | `~/.config/InfinityClic/config.toml` | your user |
 
 The service starts right away, then every time the computer boots.
@@ -86,6 +90,14 @@ The clicks pause while Ctrl, Shift, Alt or Super is held down, then resume.
 2. Release Ctrl or Shift, or click, to stop.
 
 Applications then receive Ctrl + Shift + clicks, which may not do the same thing as plain clicks.
+
+### Notifications
+
+A notification appears when the clicks start, telling you how to stop them, and another when they stop,
+with the reason and the number of clicks. It disappears quickly and replaces the previous one. Pauses
+are not announced. The text is in French if your session is in French, in English otherwise.
+
+`notifications = false` turns them off.
 
 ### Good to know
 
@@ -121,6 +133,7 @@ The file is `~/.config/InfinityClic/config.toml`. You can edit it without `sudo`
 | `press_jitter_ms` | `8` | Random variation of the press time |
 | `max_clicks` | `0` | Stop after this many clicks (0 = never) |
 | `max_duration_s` | `600` | Stop after this many seconds, pauses included (0 = never) |
+| `notifications` | `true` | Notification when the clicks start and stop |
 
 `"side"` and `"extra"` are usually the "back" and "forward" side buttons of the mouse.
 
@@ -238,6 +251,14 @@ sudo systemctl disable --now infinityclick  # stop and no longer start at boot
 By default, they stop after 10 minutes. Check `max_duration_s` and `max_clicks`, then close any other autoclicker. A device disconnecting or a
 setting being changed also stops the clicks.
 
+**No notification appears**
+
+- `infinityclick --check` must show `notifications: true`.
+- `systemctl --user status infinityclick-notify` must show `active (running)`. Otherwise:
+  `systemctl --user start infinityclick-notify`. Some desktops do not start it themselves: add
+  `infinityclick --notify` to the programs started with your session.
+- Check that the desktop's "Do not disturb" mode is off and that `notify-send` is installed.
+
 **A configuration change is ignored**
 
 - The file was probably rejected: `infinityclick --check` tells you why.
@@ -253,6 +274,7 @@ setting being changed also stops the clicks.
 |---|---|
 | `écoute de /dev/input/eventN (…)` | Listening to this device |
 | `lecture impossible : … Permission denied` | The service cannot access this device |
+| `notification impossible : …` | The state could not be written to `/run`; the clicks still work |
 | `erreur : /dev/uinput : …` | The virtual mouse cannot be created: check the `uinputg` group |
 | `configuration chargée (enabled = …)` | New settings accepted |
 | `configuration de nouveau valide (enabled = …)` | File fixed, settings unchanged |
@@ -264,7 +286,10 @@ Reading `/dev/input` reveals everything typed on the keyboard. Only the service 
 never your user: do not add yourself to the `input` group.
 
 - The service runs as a temporary, unprivileged user created by systemd.
-- It has no network and cannot write to the system.
+- It has no network and cannot write to the system, except in its own folder,
+  `/run/infinityclick-USER`. There it only records whether the clicks are running, their limits, their
+  number and the reason they stopped. A separate program, with no access to the keyboard, reads this
+  file in your session to display the notifications.
 - Home folders are hidden from it, except `~/.config/InfinityClic`, which is read-only.
 - The program only keeps track of modifiers and mouse buttons. It ignores all other keys and records
   no keystrokes.
@@ -284,8 +309,10 @@ read the keyboard that way.
 |---|---|
 | `src/config.rs` | Reads, validates and re-reads the configuration |
 | `src/engine.rs` | State machine that decides when to click, with no hardware access |
+| `src/notify.rs` | Writes the state of the clicks and displays the notifications (`--notify`) |
 | `src/main.rs` | Main loop, devices, virtual mouse |
 | `infinityclick.service` | systemd service template, completed by `install.sh` |
+| `infinityclick-notify.service` | Session service that displays the notifications |
 
 The engine has three states:
 

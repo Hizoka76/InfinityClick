@@ -4,6 +4,9 @@ infinityclick \- autoclicker with random intervals for Wayland and X11
 .SH SYNOPSIS
 .B infinityclick
 [\fB\-\-check\fR | \fB\-\-init\fR] [\fIconfig.toml\fR]
+.br
+.B infinityclick \-\-notify
+[\fIdirectory\fR]
 .SH DESCRIPTION
 Sends automatic mouse clicks at random intervals, triggered by a combination
 (by default Ctrl + Shift + the mouse "forward" button). Without an option, it
@@ -15,6 +18,10 @@ Create the configuration file, unless it already exists.
 .TP
 .B \-\-check
 Check the configuration file and print the settings.
+.TP
+.B \-\-notify
+Display a notification when the clicks start and stop. Started with the
+session by the \fBinfinityclick\-notify\fR user service.
 .SH SERVICE
 Start it for your user, now and at every boot:
 .PP

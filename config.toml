@@ -32,3 +32,6 @@ press_jitter_ms = 8
 # Arrêt automatique (0 = jamais). 600 secondes = 10 minutes.
 max_clicks = 0
 max_duration_s = 600
+
+# Notification au démarrage et à l'arrêt des clics, avec la raison de l'arrêt.
+notifications = true

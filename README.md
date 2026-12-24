@@ -36,6 +36,8 @@ la configuration est conservée. Pour désinstaller : `sudo ./uninstall.sh`.
   Un clic réel, ou la même combinaison, les arrête ; sinon, ils s'arrêtent au bout de 10 minutes.
   Ils se mettent en pause tant que Ctrl, Maj, Alt ou Super est enfoncé.
 - Mode `hold` : les clics continuent tant que Ctrl + Maj restent enfoncés.
+- Une notification annonce le démarrage et l'arrêt des clics, avec la raison de l'arrêt
+  (`notifications = false` pour la désactiver).
 
 Le clic de déclenchement et le clic d'arrêt atteignent aussi la fenêtre sous le curseur.
 En mode `hold`, les applications reçoivent des Ctrl + Maj + clic.
@@ -103,6 +105,8 @@ kept. To uninstall: `sudo ./uninstall.sh`.
   A real click, or the same combination, stops them; otherwise, they stop after 10 minutes.
   They pause while Ctrl, Shift, Alt or Super is held down.
 - `hold` mode: the clicks continue as long as Ctrl + Shift are held down.
+- A notification tells you when the clicks start and stop, with the reason they stopped
+  (`notifications = false` turns it off).
 
 The click that starts and the click that stops also reach the window under the pointer.
 In `hold` mode, applications receive Ctrl + Shift + clicks.

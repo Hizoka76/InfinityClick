@@ -33,6 +33,12 @@ if [[ ! $config_dir =~ ^/[A-Za-z0-9_./-]+$ ]]; then
     exit 1
 fi
 
+# Ce nom aussi.
+if [[ ! $SUDO_USER =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]]; then
+    echo "Nom d'utilisateur non pris en charge : $SUDO_USER" >&2
+    exit 1
+fi
+
 # Tout ce qui touche au dossier personnel est fait par l'utilisateur, pas par root.
 as_user() { runuser -u "$SUDO_USER" -- "$@"; }
 
@@ -49,12 +55,20 @@ else
 fi
 
 install -o root -g root -m 755 target/release/infinityclick /usr/local/bin/infinityclick
-sed "s|@CONFIG_DIR@|$config_dir|g" infinityclick.service |
+sed -e "s|@CONFIG_DIR@|$config_dir|g" -e "s|@USER@|$SUDO_USER|g" infinityclick.service |
     install -o root -g root -m 644 /dev/stdin /etc/systemd/system/infinityclick.service
+install -D -o root -g root -m 644 infinityclick-notify.service /etc/systemd/user/infinityclick-notify.service
 
 systemctl daemon-reload
 systemctl enable infinityclick.service
 systemctl restart infinityclick.service
+
+# Notifications : à chaque ouverture de session, et tout de suite si possible.
+systemctl --global enable infinityclick-notify.service
+if ! { systemctl --user --machine="$SUDO_USER@" daemon-reload &&
+    systemctl --user --machine="$SUDO_USER@" restart infinityclick-notify.service; }; then
+    echo "Les notifications commenceront à la prochaine ouverture de session." >&2
+fi
 sleep 1
 systemctl --no-pager --lines=20 status infinityclick.service
 

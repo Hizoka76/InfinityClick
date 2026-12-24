@@ -1,0 +1,13 @@
+[Unit]
+Description=InfinityClick, notifications
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# Affiche dans la session l'état écrit par le service système. N'a pas accès au clavier.
+ExecStart=/usr/local/bin/infinityclick --notify
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
