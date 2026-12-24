@@ -14,7 +14,7 @@ Tout est détaillé dans la [documentation complète](DOCUMENTATION.md).
 Sous Ubuntu 24.04 ou plus récent et ses dérivées, avec le PPA :
 
 ```bash
-sudo add-apt-repository ppa:hizo/tests
+sudo add-apt-repository ppa:hizo/infinityclick
 sudo apt install infinityclick
 infinityclick --init
 sudo systemctl enable --now infinityclick@$USER
@@ -81,7 +81,7 @@ Everything is explained in the [full documentation](DOCUMENTATION.en.md).
 On Ubuntu 24.04 or later and its derivatives, with the PPA:
 
 ```bash
-sudo add-apt-repository ppa:hizo/tests
+sudo add-apt-repository ppa:hizo/infinityclick
 sudo apt install infinityclick
 infinityclick --init
 sudo systemctl enable --now infinityclick@$USER

@@ -21,7 +21,7 @@ InfinityClick envoie des clics automatiques à intervalle aléatoire. On le déc
 Sous Ubuntu 24.04 ou plus récent et ses dérivées, avec le PPA :
 
 ```bash
-sudo add-apt-repository ppa:hizo/tests
+sudo add-apt-repository ppa:hizo/infinityclick
 sudo apt install infinityclick
 infinityclick --init
 sudo systemctl enable --now infinityclick@$USER
